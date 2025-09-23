@@ -1,7 +1,11 @@
+import time
+from 基本操作杂 import *
 import numpy  as np
 '''
 我们只对hdlbc-64进行测试
 '''
+
+n=10
 
 def player(player):
     nplayer = np.zeros(64, dtype=np.bool_)
@@ -55,15 +59,52 @@ def hdlbc_enc(P,mk,rd):
 
     return P
 
-def linear_test(rd):
+def linear_test(rd,n):
+    s=0
+    for i in range(n):
+        s+=one_linear_test(rd)
+    if s==0:
+        return 1
+    else:
+        return 0
+
+def suiji_linear_test(rd,n):
+    s=0
+    for i in range(n):
+        s+=one_suiji_linear_test()
+    if s==0:
+        return 1
+    else:
+        return 0
+
+def suiji_diff_test(rd,n):
+    s=0
+    for i in range(n):
+        s+=one_suiji_diff_test()
+    if s==0:
+        return 1
+    else:
+        return 0
+
+def diff_test(rd,n):
+    s=0
+    for i in range(n):
+        s+=one_diff_test(rd)
+    if s==0:
+        return 1
+    else:
+        return 0
+
+
+def one_linear_test(rd):
     P = np.random.randint(0, 2, 64, dtype=np.bool_)
     mk = np.random.randint(0, 2, 64, dtype=np.bool_)
 
     C=hdlbc_enc(P,mk,rd)
     a=np.logical_xor.reduce(C)^np.logical_xor.reduce(P)
-    print('线性输入输出掩码为全1的时候,全部明密文比特异或的值为',int(a))
-
-def diff_test(rd):
+    # print('线性输入输出掩码为全1的时候,全部明密文比特异或的值为',int(a))
+    return a
+def one_diff_test(rd):
     P1 = np.random.randint(0, 2, 64, dtype=np.bool_)
     P2 = np.random.randint(0, 2, 64, dtype=np.bool_)
     mk = np.random.randint(0, 2, 64, dtype=np.bool_)
@@ -71,13 +112,58 @@ def diff_test(rd):
     C1 = hdlbc_enc(P1, mk, rd)
     C2 = hdlbc_enc(P2, mk, rd)
     a = np.logical_xor.reduce(C1^C2) ^ np.logical_xor.reduce(P1^P2)
-    print('明文差分和密文差分异或起来的重量的奇偶性为', int(a))
+    # print('明文差分和密文差分异或起来的重量的奇偶性为', int(a))
+    return a
+
+def one_suiji_linear_test():
+    P=np.random.randint(0, 2, 64, dtype=np.bool_)
+    C=np.random.randint(0, 2, 64, dtype=np.bool_)
+    a=np.logical_xor.reduce(C)^np.logical_xor.reduce(P)
+    return a
+
+def one_suiji_diff_test():
+    P1=np.random.randint(0, 2, 64, dtype=np.bool_)
+    P2 = np.random.randint(0, 2, 64, dtype=np.bool_)
+    C1=np.random.randint(0, 2, 64, dtype=np.bool_)
+    C2 = np.random.randint(0, 2, 64, dtype=np.bool_)
+    a=np.logical_xor.reduce(C1^C2)^np.logical_xor.reduce(P1^P2)
+    return a
+
+def linear_distinguish_test(rd):
+    num_test=2000
+    num_correct=0
+    sect_hdlbc=np.random.randint(0,2,num_test,dtype=np.bool_)
+    for i in range(num_test):
+        is_hdlbc=sect_hdlbc[i]
+        if is_hdlbc==1:
+            value=linear_test(rd,n)
+            if value==1:
+                num_correct+=1
+        if is_hdlbc==0:
+            value=suiji_linear_test(rd,n)
+            if value==0:
+                num_correct+=1
+    print(num_correct)
+def diff_distinguish_test(rd):
+    num_test=2000
+    num_correct=0
+    sect_hdlbc=np.random.randint(0,2,num_test,dtype=np.bool_)
+    for i in range(num_test):
+        is_hdlbc=sect_hdlbc[i]
+        if is_hdlbc==1:
+            value=diff_test(rd,n)
+            if value==1:
+                num_correct+=1
+        if is_hdlbc==0:
+            value=suiji_diff_test(rd,n)
+            if value==0:
+                num_correct+=1
+    print(num_correct)
 if __name__ == '__main__':
     rd=25
-    for i in range(10):
-        linear_test(rd)
-    for i in range(10):
-        diff_test(rd)
-
+    t1=time.time()
+    linear_distinguish_test(rd)
+    t2=time.time()
+    get_time(t2-t1)
 
 
